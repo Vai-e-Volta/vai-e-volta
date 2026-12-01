@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import ApiError
 from app.models import Listing, Rental, User
+from app.services.proposal_expiry import proposal_has_expired
 
 
 def reject_proposal(db: Session, user: User, rental_id: int) -> None:
@@ -42,6 +43,16 @@ def reject_proposal(db: Session, user: User, rental_id: int) -> None:
         )
 
     now = datetime.now(UTC)
+    if proposal_has_expired(rental.expires_at, rental.start_date, now):
+        # A proposal past its deadline is expired, not refused (RN-47, RN-48).
+        rental.status = "expired"
+        db.commit()
+        raise ApiError(
+            status_code=409,
+            code="PROPOSAL_EXPIRED",
+            message="A proposta expirou e não pode mais ser recusada.",
+        )
+
     rental.status = "rejected"
     rental.responded_at = now
     db.commit()
