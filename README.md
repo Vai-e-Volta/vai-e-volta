@@ -192,7 +192,7 @@ nunca a frase, e um CHECK recusa chaves de dados pessoais no `payload`. O índic
 `uq_notifications_worker_user_type_rental` vale para `rental_starting`, `return_due` e
 `rental_overdue` e torna o worker idempotente (`ON CONFLICT DO NOTHING`).
 O worker também grava `proposal_expired` na mesma transação que expira cada proposta; a API emite
-esse aviso se o aceite ou a recusa detectar uma proposta já vencida.
+esse aviso se o aceite detectar uma proposta já vencida.
 
 A API de avisos (H022-2, F-46, F-47, F-52) só devolve e altera os avisos de quem está logado:
 `GET /api/notifications` lista do mais novo ao mais antigo, com `limit` (padrão 20, máximo 50) e

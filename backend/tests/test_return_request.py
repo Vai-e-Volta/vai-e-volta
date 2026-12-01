@@ -15,7 +15,7 @@ from app.api.routes.auth import get_db
 from app.db import get_engine
 from app.main import app
 from app.migrations import upgrade_database
-from app.models import Category, Listing, Rental, User
+from app.models import Category, Listing, Notification, Rental, User
 from app.security.session import create_session_token
 
 
@@ -112,6 +112,7 @@ def return_context() -> Generator[dict[str, object], None, None]:
     finally:
         app.dependency_overrides.pop(get_db, None)
         with Session(engine) as session:
+            session.execute(delete(Notification).where(Notification.rental_id.in_(rental_ids)))
             session.execute(delete(Rental).where(Rental.id.in_(rental_ids)))
             session.execute(delete(Listing).where(Listing.id.in_(listing_ids)))
             session.execute(delete(User).where(User.id.in_(user_ids)))

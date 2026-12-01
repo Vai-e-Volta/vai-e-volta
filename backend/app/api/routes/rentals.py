@@ -10,9 +10,10 @@ from sqlalchemy.orm import Session
 from app.api.routes.auth import get_current_user
 from app.db import get_db
 from app.errors import ApiError
-from app.models import Rental, User
+from app.models import Listing, Rental, User
 from app.schemas.registration import ApiErrorResponse
 from app.schemas.rentals import RentalListResponse
+from app.services.notifications import create_notification
 from app.services.rental_accept import accept_proposal
 from app.services.rental_complete import mark_rental_returned
 from app.services.rental_reject import reject_proposal

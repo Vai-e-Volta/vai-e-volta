@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import ApiError
 from app.models import Listing, Rental, User
+from app.services.notifications import create_notification
 from app.services.proposal_expiry import proposal_has_expired
 
 logger = logging.getLogger(__name__)
