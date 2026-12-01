@@ -3,9 +3,8 @@ from __future__ import annotations
 from datetime import timedelta
 from decimal import Decimal
 
-from test_return_request import return_context as return_context
-
 from sqlalchemy.orm import Session
+from test_return_request import return_context as return_context
 
 from app.db import get_engine
 from app.models import Rental
