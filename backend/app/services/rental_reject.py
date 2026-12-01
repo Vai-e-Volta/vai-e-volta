@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import ApiError
 from app.models import Listing, Rental, User
+from app.services.notifications import create_notification
 from app.services.proposal_expiry import proposal_has_expired
 
 
@@ -55,4 +56,15 @@ def reject_proposal(db: Session, user: User, rental_id: int) -> None:
 
     rental.status = "rejected"
     rental.responded_at = now
+    create_notification(
+        db,
+        rental.renter_id,
+        "proposal_rejected",
+        rental.id,
+        {
+            "listing_id": rental.listing_id,
+            "listing_title": rental.listing_snapshot.get("title", "Anúncio indisponível"),
+            "reason": "owner",
+        },
+    )
     db.commit()

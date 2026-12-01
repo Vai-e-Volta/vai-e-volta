@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 import uuid
 from collections.abc import Generator
 from datetime import UTC, date, datetime, timedelta
@@ -19,7 +18,16 @@ from app.api.routes.auth import get_db
 from app.db import get_engine
 from app.main import app
 from app.migrations import upgrade_database
-from app.models import Category, Favorite, Listing, ListingPhoto, Rental, User, listing_tags
+from app.models import (
+    Category,
+    Favorite,
+    Listing,
+    ListingPhoto,
+    Notification,
+    Rental,
+    User,
+    listing_tags,
+)
 from app.security.session import create_session_token
 
 
@@ -497,17 +505,9 @@ def test_edit_photo_move_failure_rolls_back_database_and_files(
     assert list(tmp_path.iterdir()) == [old_file]
 
 
-def test_new_proposal_uses_edited_price_and_existing_rental_keeps_snapshot(
+def test_API_RNT_01_new_proposal_uses_edited_price_and_notifies_owner(
     feed_context: tuple[TestClient, uuid.UUID],
 ) -> None:
-    has_proposal_endpoint = any(
-        re.fullmatch(r"/api/listings/\{[^}]+\}/rentals", getattr(route, "path", ""))
-        and "POST" in (getattr(route, "methods", None) or set())
-        for route in app.routes
-    )
-    if not has_proposal_endpoint:
-        pytest.skip("A API de proposta da issue #88 ainda não está disponível nesta base")
-
     client, user_id = feed_context
     listing_id = _insert_listing(user_id, "Título anterior", photo="old.png")
     renter_id = uuid.uuid4()
@@ -562,6 +562,7 @@ def test_new_proposal_uses_edited_price_and_existing_rental_keeps_snapshot(
             },
         )
         assert response.status_code == 201, response.text
+        proposed_id = response.json()["id"]
         with Session(get_engine()) as session:
             existing = session.scalar(
                 select(Rental).where(Rental.listing_id == listing_id, Rental.status == "accepted")
@@ -574,10 +575,140 @@ def test_new_proposal_uses_edited_price_and_existing_rental_keeps_snapshot(
             assert proposed is not None and proposed.daily_price_snapshot == Decimal("50.00")
             assert proposed.estimated_total == Decimal("100.00")
             assert proposed.listing_snapshot["title"] == "Título alterado"
+            assert proposed.id == proposed_id
+            notice = session.scalar(
+                select(Notification).where(Notification.rental_id == proposed.id)
+            )
+            assert notice is not None
+            assert notice.user_id == user_id
+            assert notice.type == "proposal_received"
+            assert notice.payload == {
+                "listing_id": listing_id,
+                "listing_title": "Título alterado",
+                "renter_username": f"r{suffix}",
+                "start_date": str(today + timedelta(days=10)),
+                "end_date": str(today + timedelta(days=11)),
+            }
     finally:
         with Session(get_engine()) as session:
+            session.execute(
+                delete(Notification).where(
+                    Notification.rental_id.in_(
+                        select(Rental.id).where(Rental.listing_id == listing_id)
+                    )
+                )
+            )
             session.execute(delete(Rental).where(Rental.listing_id == listing_id))
             session.execute(delete(User).where(User.id == renter_id))
+            session.commit()
+
+
+def test_API_RNT_02_proposal_rejects_owner_and_unavailable_listing(
+    feed_context: tuple[TestClient, uuid.UUID],
+) -> None:
+    client, user_id = feed_context
+    listing_id = _insert_listing(user_id, "Item")
+    today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+    body = {
+        "start_date": str(today + timedelta(days=1)),
+        "end_date": str(today + timedelta(days=1)),
+    }
+
+    own_item = client.post(f"/api/listings/{listing_id}/rentals", json=body)
+    assert own_item.status_code == 403
+    assert own_item.json()["error"]["code"] == "FORBIDDEN"
+
+    with Session(get_engine()) as session:
+        listing = session.get(Listing, listing_id)
+        assert listing is not None
+        listing.status = "paused"
+        session.commit()
+    unavailable = client.post(f"/api/listings/{listing_id}/rentals", json=body)
+    assert unavailable.status_code == 409
+    assert unavailable.json()["error"]["code"] == "LISTING_UNAVAILABLE"
+
+
+def test_API_RNT_03_proposal_rejects_duplicate_and_booked_periods(
+    feed_context: tuple[TestClient, uuid.UUID],
+) -> None:
+    _owner_client, owner_id = feed_context
+    listing_id = _insert_listing(owner_id, "Item")
+    renter_ids = [uuid.uuid4(), uuid.uuid4()]
+    clients: list[TestClient] = []
+    for renter_id in renter_ids:
+        suffix = f"{renter_id.int % 10**11:011d}"
+        with Session(get_engine()) as session:
+            session.add(
+                User(
+                    id=renter_id,
+                    full_name="Locatário de teste",
+                    username=f"r{suffix}",
+                    email=f"r{suffix}@example.invalid",
+                    cpf=suffix,
+                    phone="51999990000",
+                    password_hash="test-only-hash",
+                    cep="96200000",
+                    street="Rua de teste",
+                    number="1",
+                    neighborhood="Centro",
+                    city="Rio Grande",
+                    state="RS",
+                )
+            )
+            session.commit()
+        client = TestClient(app)
+        client.cookies.set("vv_session", create_session_token(renter_id, 0))
+        clients.append(client)
+
+    today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+    pending_period = {
+        "start_date": str(today + timedelta(days=2)),
+        "end_date": str(today + timedelta(days=3)),
+    }
+    booked_period = {
+        "start_date": str(today + timedelta(days=5)),
+        "end_date": str(today + timedelta(days=6)),
+    }
+    try:
+        first = clients[0].post(f"/api/listings/{listing_id}/rentals", json=pending_period)
+        duplicate = clients[0].post(f"/api/listings/{listing_id}/rentals", json=pending_period)
+        assert first.status_code == 201
+        assert duplicate.status_code == 409
+        assert duplicate.json()["error"]["code"] == "DUPLICATE_PROPOSAL"
+
+        with Session(get_engine()) as session:
+            rental = session.scalar(
+                select(Rental).where(Rental.listing_id == listing_id, Rental.status == "pending")
+            )
+            assert rental is not None
+            session.add(
+                Rental(
+                    listing_id=listing_id,
+                    renter_id=renter_ids[1],
+                    start_date=date.fromisoformat(booked_period["start_date"]),
+                    end_date=date.fromisoformat(booked_period["end_date"]),
+                    status="accepted",
+                    daily_price_snapshot=Decimal("25.00"),
+                    estimated_total=Decimal("50.00"),
+                    listing_snapshot={"title": "Item"},
+                    expires_at=datetime.now(UTC) + timedelta(days=2),
+                )
+            )
+            session.commit()
+        booked = clients[1].post(f"/api/listings/{listing_id}/rentals", json=booked_period)
+        assert booked.status_code == 409
+        assert booked.json()["error"]["code"] == "RENTAL_OVERLAP"
+    finally:
+        with Session(get_engine()) as session:
+            session.execute(
+                delete(Notification).where(
+                    Notification.rental_id.in_(
+                        select(Rental.id).where(Rental.listing_id == listing_id)
+                    )
+                )
+            )
+            session.execute(delete(Rental).where(Rental.listing_id == listing_id))
+            session.execute(delete(User).where(User.id.in_(renter_ids)))
             session.commit()
 
 
