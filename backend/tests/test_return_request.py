@@ -134,6 +134,12 @@ def test_renter_can_request_return_only_once_and_preserves_accepted_status(
         assert rental is not None
         assert rental.return_requested_at is not None
         assert rental.status == "accepted"
+        owner_id = session.scalar(select(Listing.owner_id).where(Listing.id == rental.listing_id))
+        notice = session.scalar(select(Notification).where(Notification.rental_id == rental_id))
+    assert notice is not None
+    assert notice.type == "return_requested"
+    assert notice.user_id == owner_id
+    assert notice.payload["renter_username"].startswith("r")
 
 
 @pytest.mark.parametrize("role", ["owner", "outsider"])

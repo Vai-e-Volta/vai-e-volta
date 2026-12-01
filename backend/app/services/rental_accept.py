@@ -59,6 +59,16 @@ def accept_proposal(db: Session, user: User, rental_id: int) -> None:
         # RN-47 (deadline reached) and RN-48 (start date already passed): the expired state is
         # saved before the error is raised, so the answer does not roll it back.
         rental.status = "expired"
+        create_notification(
+            db,
+            rental.renter_id,
+            "proposal_expired",
+            rental.id,
+            {
+                "listing_id": rental.listing_id,
+                "listing_title": rental.listing_snapshot.get("title", "Anúncio indisponível"),
+            },
+        )
         db.commit()
         raise ApiError(
             status_code=409,
@@ -89,6 +99,18 @@ def accept_proposal(db: Session, user: User, rental_id: int) -> None:
             if proposal_has_expired(other.expires_at, other.start_date, now):
                 # Already expired (RN-47) even if the worker has not run: not a refusal.
                 other.status = "expired"
+                create_notification(
+                    db,
+                    other.renter_id,
+                    "proposal_expired",
+                    other.id,
+                    {
+                        "listing_id": listing_id,
+                        "listing_title": other.listing_snapshot.get(
+                            "title", "Anúncio indisponível"
+                        ),
+                    },
+                )
             else:
                 other.status = "rejected"
                 other.responded_at = now

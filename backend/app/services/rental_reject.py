@@ -46,6 +46,16 @@ def reject_proposal(db: Session, user: User, rental_id: int) -> None:
     if proposal_has_expired(rental.expires_at, rental.start_date, now):
         # Same rule as the acceptance (RN-47, RN-48): an overdue proposal is expired, not refused.
         rental.status = "expired"
+        create_notification(
+            db,
+            rental.renter_id,
+            "proposal_expired",
+            rental.id,
+            {
+                "listing_id": rental.listing_id,
+                "listing_title": rental.listing_snapshot.get("title", "Anúncio indisponível"),
+            },
+        )
         db.commit()
         raise ApiError(
             status_code=409,

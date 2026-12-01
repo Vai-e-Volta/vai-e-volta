@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import ApiError
 from app.models import Listing, Rental, User
+from app.services.notifications import create_notification
 from app.services.rental_situation import today_br
 
 
@@ -49,4 +50,16 @@ def mark_rental_returned(db: Session, user: User, rental_id: int) -> None:
     # An overdue rental can be completed like any other: lateness has no fine and no block.
     rental.status = "completed"
     rental.returned_on = today
+    create_notification(
+        db,
+        rental.renter_id,
+        "rental_completed",
+        rental.id,
+        {
+            "listing_id": rental.listing_id,
+            "listing_title": rental.listing_snapshot.get("title", "Anúncio indisponível"),
+            "returned_on": today.isoformat(),
+            "estimated_total": str(rental.estimated_total),
+        },
+    )
     db.commit()

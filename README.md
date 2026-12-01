@@ -162,6 +162,8 @@ sobrepõem, com intervalos inclusivos (devolução no dia 14 libera retirada só
 reservado, em andamento, atrasado e histórico) e usa o dia local de `America/Sao_Paulo`.
 O locatário pode registrar a solicitação de devolução antecipada em
 `POST /api/rentals/{id}/return-request` após o início do aluguel.
+O dono recebe `return_requested` no primeiro pedido; ao confirmar a devolução, o locatário recebe
+`rental_completed` com `returned_on` e `estimated_total` já atualizados, na mesma transação.
 
 `POST /api/rentals/{id}/reject` (F-39) é a recusa manual do dono, sem motivo: só o dono (`403
 FORBIDDEN`, RN-63) e só proposta `pending` (`409 INVALID_STATE` nos demais estados). A proposta vira
@@ -189,6 +191,8 @@ A migração `H022-1` cria `notifications` (RN-68). O banco guarda só dados (`t
 nunca a frase, e um CHECK recusa chaves de dados pessoais no `payload`. O índice único parcial
 `uq_notifications_worker_user_type_rental` vale para `rental_starting`, `return_due` e
 `rental_overdue` e torna o worker idempotente (`ON CONFLICT DO NOTHING`).
+O worker também grava `proposal_expired` na mesma transação que expira cada proposta; a API emite
+esse aviso se o aceite ou a recusa detectar uma proposta já vencida.
 
 A API de avisos (H022-2, F-46, F-47, F-52) só devolve e altera os avisos de quem está logado:
 `GET /api/notifications` lista do mais novo ao mais antigo, com `limit` (padrão 20, máximo 50) e
