@@ -106,6 +106,7 @@ def return_context() -> Generator[dict[str, object], None, None]:
                 "renter": renter_client,
                 "owner": owner_client,
                 "outsider": outsider_client,
+                "outsider_id": user_ids[2],
                 "rental_id": rental_ids[0],
                 "listing_id": listing_ids[0],
             }
