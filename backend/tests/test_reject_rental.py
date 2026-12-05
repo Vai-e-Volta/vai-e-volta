@@ -23,7 +23,7 @@ from app.api.routes.auth import get_db
 from app.db import get_engine
 from app.main import app
 from app.migrations import upgrade_database
-from app.models import Category, Listing, Rental, User
+from app.models import Category, Listing, Notification, Rental, User
 from app.security.session import create_session_token
 
 FROZEN = "2099-06-10T15:00:00+00:00"
@@ -154,6 +154,13 @@ def world() -> Generator[RejectWorld, None, None]:
     finally:
         app.dependency_overrides.pop(get_db, None)
         with Session(engine) as session:
+            session.execute(
+                delete(Notification).where(
+                    Notification.rental_id.in_(
+                        select(Rental.id).where(Rental.listing_id == listing_id)
+                    )
+                )
+            )
             session.execute(delete(Rental).where(Rental.listing_id == listing_id))
             session.execute(delete(Listing).where(Listing.id == listing_id))
             owners = (owner_id, renter_id, other_renter_id, outsider_id)
@@ -170,6 +177,12 @@ def test_API_ADS_09_owner_rejects_a_pending_proposal_without_a_reason(world: Rej
     assert response.status_code == 204
     assert response.content == b""
     assert world.state(rental_id) == ("rejected", NOW)
+    with Session(get_engine()) as session:
+        notice = session.scalar(select(Notification).where(Notification.rental_id == rental_id))
+    assert notice is not None
+    assert notice.user_id == world.renter_id
+    assert notice.type == "proposal_rejected"
+    assert notice.payload["reason"] == "owner"
 
 
 @pytest.mark.parametrize("role", ["renter_id", "other_renter_id", "outsider_id"])

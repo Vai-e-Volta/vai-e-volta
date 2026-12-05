@@ -8,7 +8,7 @@ from test_return_request import return_context as return_context
 
 from app.db import get_engine
 from app.main import app
-from app.models import Rental
+from app.models import Listing, Notification, Rental
 from app.services.rental_situation import today_br
 
 
@@ -94,3 +94,45 @@ def test_cancel_releases_period_for_another_accepted_rental(return_context):
         session.commit()
         session.delete(replacement)
         session.commit()
+
+
+def test_API_RNT_05_canceling_accepted_rental_notifies_owner(return_context):
+    ctx = return_context
+    rental_id = ctx["rental_id"]
+    with Session(get_engine()) as session:
+        rental = session.get(Rental, rental_id)
+        assert rental is not None
+        rental.start_date = today_br() + timedelta(days=1)
+        session.commit()
+
+    response = ctx["renter"].post(f"/api/rentals/{rental_id}/cancel")
+
+    assert response.status_code == 204
+    with Session(get_engine()) as session:
+        rental = session.get(Rental, rental_id)
+        assert rental is not None
+        owner_id = session.scalar(select(Listing.owner_id).where(Listing.id == rental.listing_id))
+        notice = session.scalar(select(Notification).where(Notification.rental_id == rental_id))
+    assert notice is not None
+    assert notice.user_id == owner_id
+    assert notice.type == "rental_canceled"
+
+
+def test_canceling_pending_proposal_does_not_notify_owner(return_context):
+    ctx = return_context
+    rental_id = ctx["rental_id"]
+    with Session(get_engine()) as session:
+        rental = session.get(Rental, rental_id)
+        assert rental is not None
+        rental.status = "pending"
+        rental.start_date = today_br() + timedelta(days=1)
+        session.commit()
+
+    response = ctx["renter"].post(f"/api/rentals/{rental_id}/cancel")
+
+    assert response.status_code == 204
+    with Session(get_engine()) as session:
+        assert (
+            session.scalar(select(Notification.id).where(Notification.rental_id == rental_id))
+            is None
+        )

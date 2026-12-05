@@ -24,7 +24,7 @@ from app.api.routes.auth import get_db
 from app.db import get_engine
 from app.main import app
 from app.migrations import upgrade_database
-from app.models import Category, Listing, Rental, User
+from app.models import Category, Listing, Notification, Rental, User
 from app.security.session import create_session_token
 
 FROZEN = "2099-06-10T15:00:00+00:00"
@@ -162,6 +162,13 @@ def world() -> Generator[AcceptWorld, None, None]:
         app.dependency_overrides.pop(get_db, None)
         with Session(engine) as session:
             owned = select(Listing.id).where(Listing.owner_id == owner_id)
+            session.execute(
+                delete(Notification).where(
+                    Notification.rental_id.in_(
+                        select(Rental.id).where(Rental.listing_id.in_(owned))
+                    )
+                )
+            )
             session.execute(delete(Rental).where(Rental.listing_id.in_(owned)))
             session.execute(delete(Listing).where(Listing.owner_id == owner_id))
             session.execute(
@@ -184,6 +191,29 @@ def test_API_ADS_09_owner_accepts_a_pending_proposal(world: AcceptWorld) -> None
     assert response.status_code == 204
     assert response.content == b""
     assert world.state(rental_id) == ("accepted", NOW)
+
+
+def test_API_RNT_05_acceptance_notifies_renter_and_overlapping_refusal(world: AcceptWorld) -> None:
+    accepted_id = world.proposal(renter_id=world.renter_id)
+    overlapping_id = world.proposal(renter_id=world.other_renter_id)
+
+    response = world.accept(world.owner_id, accepted_id)
+
+    assert response.status_code == 204
+    with Session(get_engine()) as session:
+        notices = list(
+            session.scalars(
+                select(Notification).where(
+                    Notification.rental_id.in_((accepted_id, overlapping_id))
+                )
+            )
+        )
+    assert {(item.rental_id, item.user_id, item.type) for item in notices} == {
+        (accepted_id, world.renter_id, "proposal_accepted"),
+        (overlapping_id, world.other_renter_id, "proposal_rejected"),
+    }
+    rejected = next(item for item in notices if item.rental_id == overlapping_id)
+    assert rejected.payload["reason"] == "overlap"
 
 
 @pytest.mark.parametrize("role", ["renter_id", "other_renter_id", "outsider_id"])

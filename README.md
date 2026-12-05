@@ -160,24 +160,34 @@ sobrepõem, com intervalos inclusivos (devolução no dia 14 libera retirada só
 `PROPOSAL_TTL_HOURS`). A duração inclusiva fica em `app/services/rental_period.py` (RN-36).
 `app/services/rental_situation.py` centraliza a situação exibida do aluguel (aguardando,
 reservado, em andamento, atrasado e histórico) e usa o dia local de `America/Sao_Paulo`.
+`POST /api/listings/{id}/rentals` cria uma proposta `pending`, exige que o período esteja dentro da
+janela do anúncio e não conflite com aluguel aceito/concluído nem outra proposta pendente do mesmo
+locatário. Preço e dados do anúncio ficam preservados em snapshot; o aviso ao dono é gravado na mesma
+transação.
 O locatário pode registrar a solicitação de devolução antecipada em
 `POST /api/rentals/{id}/return-request` após o início do aluguel.
+
+`POST /api/rentals/{id}/cancel` permite ao locatário cancelar proposta `pending` ou aluguel
+`accepted` ainda não iniciado. Ao cancelar um aluguel aceito, o dono recebe `rental_canceled` na
+mesma transação; cancelar uma proposta pendente não gera esse aviso.
 
 `POST /api/rentals/{id}/reject` (F-39) é a recusa manual do dono, sem motivo: só o dono (`403
 FORBIDDEN`, RN-63) e só proposta `pending` (`409 INVALID_STATE` nos demais estados). A proposta vira
 `rejected` e a resposta é `204`. Como no aceite, proposta vencida ou com `start_date` anterior a
 hoje (RN-47, RN-48) vira `expired`, com o estado gravado, e responde `409 PROPOSAL_EXPIRED`. A
-recusa não mexe em nenhuma outra proposta. O aviso ao locatário (`reason: owner`) fica na H023-1.
+recusa não mexe em nenhuma outra proposta. O locatário recebe `proposal_rejected` (`reason: owner`)
+na mesma transação.
 
 `POST /api/rentals/{id}/accept` (F-39) é o aceite do dono, na ordem do documento técnico: só o dono
 (`403 FORBIDDEN`, RN-63); só proposta `pending` (`409 INVALID_STATE` nos demais estados); proposta
 vencida (`expires_at` alcançado) ou com `start_date` anterior a hoje (RN-47, RN-48) vira `expired`,
 com o estado gravado, e responde `409 PROPOSAL_EXPIRED`. Aceitando, a proposta passa a `accepted` e,
 na mesma transação, as outras `pending` do mesmo anúncio com período sobreposto (inclusivo) viram
-`rejected` (RN-46); as que já estavam vencidas viram `expired`, como na pausa do anúncio. Responde
-`204`. Se a restrição de exclusão disparar (aceite simultâneo, `23P01`, RN-42), a transação inteira é
-desfeita e a resposta é `409 RENTAL_OVERLAP`, com `WARNING` de conflito de reserva no log. Os
-avisos aos locatários ficam na H023-1.
+`rejected` (RN-46); as que já estavam vencidas viram `expired`, como na pausa do anúncio. O
+locatário recebe `proposal_accepted`; cada proposta sobreposta recusada recebe
+`proposal_rejected` (`reason: overlap`), na mesma transação. Responde `204`. Se a restrição de
+exclusão disparar (aceite simultâneo, `23P01`, RN-42), a transação inteira é desfeita e a resposta
+é `409 RENTAL_OVERLAP`, com `WARNING` de conflito de reserva no log.
 
 `POST /api/rentals/{id}/complete` (F-40) marca o aluguel como devolvido: só o dono (`403 FORBIDDEN`,
 RN-64) e só aluguel `accepted` com `start_date` menor ou igual a hoje (`409 INVALID_STATE` nos demais

@@ -10,9 +10,10 @@ from sqlalchemy.orm import Session
 from app.api.routes.auth import get_current_user
 from app.db import get_db
 from app.errors import ApiError
-from app.models import Rental, User
+from app.models import Listing, Rental, User
 from app.schemas.registration import ApiErrorResponse
 from app.schemas.rentals import RentalListResponse
+from app.services.notifications import create_notification
 from app.services.rental_accept import accept_proposal
 from app.services.rental_complete import mark_rental_returned
 from app.services.rental_reject import reject_proposal
@@ -55,8 +56,22 @@ def cancel_rental(
         )
     if rental.status not in ("pending", "accepted"):
         raise ApiError(status_code=409, code="INVALID_STATE", message="Aluguel em estado inválido.")
+    was_accepted = rental.status == "accepted"
     rental.status = "canceled"
     rental.canceled_at = now
+    if was_accepted:
+        owner_id = db.scalar(select(Listing.owner_id).where(Listing.id == rental.listing_id))
+        assert owner_id is not None
+        create_notification(
+            db,
+            owner_id,
+            "rental_canceled",
+            rental.id,
+            {
+                "listing_id": rental.listing_id,
+                "listing_title": rental.listing_snapshot.get("title", "Anúncio indisponível"),
+            },
+        )
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
