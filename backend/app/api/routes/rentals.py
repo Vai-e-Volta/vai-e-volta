@@ -91,7 +91,12 @@ def request_return(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> Response:
-    rental = db.get(Rental, rental_id)
+    rental = db.scalars(
+        select(Rental)
+        .where(Rental.id == rental_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).one_or_none()
     if rental is None:
         raise ApiError(status_code=404, code="RENTAL_NOT_FOUND", message="Aluguel não encontrado.")
     if rental.renter_id != user.id:
@@ -107,7 +112,21 @@ def request_return(
             message="A devolução só pode ser avisada durante um aluguel iniciado.",
         )
     if rental.return_requested_at is None:
-        rental.return_requested_at = datetime.now(UTC)
+        now = datetime.now(UTC)
+        rental.return_requested_at = now
+        owner_id = db.scalar(select(Listing.owner_id).where(Listing.id == rental.listing_id))
+        assert owner_id is not None
+        create_notification(
+            db,
+            owner_id,
+            "return_requested",
+            rental.id,
+            {
+                "listing_id": rental.listing_id,
+                "listing_title": rental.listing_snapshot.get("title", "Anúncio indisponível"),
+                "renter_username": user.username,
+            },
+        )
         db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

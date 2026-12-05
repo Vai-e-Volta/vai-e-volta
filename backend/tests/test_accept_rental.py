@@ -216,6 +216,41 @@ def test_API_RNT_05_acceptance_notifies_renter_and_overlapping_refusal(world: Ac
     assert rejected.payload["reason"] == "overlap"
 
 
+def test_API_RNT_09_acceptance_notifies_expired_proposals(world: AcceptWorld) -> None:
+    accepted_id = world.proposal(renter_id=world.renter_id)
+    expired_id = world.proposal(
+        renter_id=world.other_renter_id,
+        expires_at=NOW,
+    )
+
+    response = world.accept(world.owner_id, accepted_id)
+
+    assert response.status_code == 204
+    with Session(get_engine()) as session:
+        expired = session.get(Rental, expired_id)
+        notice = session.scalar(select(Notification).where(Notification.rental_id == expired_id))
+    assert expired is not None and expired.status == "expired"
+    assert notice is not None
+    assert notice.user_id == world.other_renter_id
+    assert notice.type == "proposal_expired"
+
+
+def test_API_RNT_09_failed_acceptance_of_expired_proposal_notifies_renter(
+    world: AcceptWorld,
+) -> None:
+    expired_id = world.proposal(expires_at=NOW)
+
+    response = world.accept(world.owner_id, expired_id)
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "PROPOSAL_EXPIRED"
+    with Session(get_engine()) as session:
+        notice = session.scalar(select(Notification).where(Notification.rental_id == expired_id))
+    assert notice is not None
+    assert notice.user_id == world.renter_id
+    assert notice.type == "proposal_expired"
+
+
 @pytest.mark.parametrize("role", ["renter_id", "other_renter_id", "outsider_id"])
 def test_API_ADS_09_only_the_owner_may_accept(world: AcceptWorld, role: str) -> None:
     rental_id = world.proposal()

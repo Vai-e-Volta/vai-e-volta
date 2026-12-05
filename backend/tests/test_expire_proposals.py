@@ -90,16 +90,32 @@ def test_API_RNT_10_job_expires_by_deadline_or_start_date_and_is_idempotent(
     expire_proposals(session, now)
     session.flush()
     assert _statuses(db, ids) == expected
+    expired_notices = list(
+        db.scalars(
+            text(
+                "SELECT rental_id FROM notifications WHERE type = 'proposal_expired' "
+                "AND rental_id = ANY(:ids) ORDER BY rental_id"
+            ),
+            {"ids": [past_deadline, on_deadline, start_passed, still_open, starts_today]},
+        )
+    )
+    assert expired_notices == sorted([past_deadline, on_deadline, start_passed])
 
     # Running again at the same instant changes nothing.
     expire_proposals(session, now)
     session.flush()
     assert _statuses(db, ids) == expected
+    assert (
+        db.scalar(text("SELECT count(*) FROM notifications WHERE type = 'proposal_expired'")) == 3
+    )
 
     # Later, the remaining proposals reach their deadlines too.
     expire_proposals(session, now + timedelta(days=2))
     session.flush()
     assert _statuses(db, [still_open, starts_today]) == ["expired", "expired"]
+    assert (
+        db.scalar(text("SELECT count(*) FROM notifications WHERE type = 'proposal_expired'")) == 5
+    )
 
 
 def test_JOB_expire_uses_brazilian_calendar_day(db: Connection, insert_rental: InsertRow) -> None:

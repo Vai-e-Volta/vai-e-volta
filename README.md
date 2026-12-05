@@ -166,6 +166,8 @@ locatário. Preço e dados do anúncio ficam preservados em snapshot; o aviso ao
 transação.
 O locatário pode registrar a solicitação de devolução antecipada em
 `POST /api/rentals/{id}/return-request` após o início do aluguel.
+O dono recebe `return_requested` no primeiro pedido; ao confirmar a devolução, o locatário recebe
+`rental_completed` com `returned_on` e `estimated_total` já atualizados, na mesma transação.
 
 `POST /api/rentals/{id}/cancel` permite ao locatário cancelar proposta `pending` ou aluguel
 `accepted` ainda não iniciado. Ao cancelar um aluguel aceito, o dono recebe `rental_canceled` na
@@ -201,6 +203,8 @@ A migração `H022-1` cria `notifications` (RN-68). O banco guarda só dados (`t
 nunca a frase, e um CHECK recusa chaves de dados pessoais no `payload`. O índice único parcial
 `uq_notifications_worker_user_type_rental` vale para `rental_starting`, `return_due` e
 `rental_overdue` e torna o worker idempotente (`ON CONFLICT DO NOTHING`).
+O worker também grava `proposal_expired` na mesma transação que expira cada proposta; a API emite
+esse aviso se o aceite detectar uma proposta já vencida.
 
 A API de avisos (H022-2, F-46, F-47, F-52) só devolve e altera os avisos de quem está logado:
 `GET /api/notifications` lista do mais novo ao mais antigo, com `limit` (padrão 20, máximo 50) e

@@ -45,7 +45,7 @@ def reject_proposal(db: Session, user: User, rental_id: int) -> None:
 
     now = datetime.now(UTC)
     if proposal_has_expired(rental.expires_at, rental.start_date, now):
-        # Same rule as the acceptance (RN-47, RN-48): an overdue proposal is expired, not refused.
+        # A proposal past its deadline is expired, not refused (RN-47, RN-48).
         rental.status = "expired"
         db.commit()
         raise ApiError(

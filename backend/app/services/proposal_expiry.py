@@ -13,6 +13,7 @@ from sqlalchemy import ColumnElement, and_, or_, update
 from sqlalchemy.orm import Session
 
 from app.models import Rental
+from app.services.notifications import create_notification
 from app.services.rental_situation import today_br
 
 
@@ -49,11 +50,22 @@ def expire_pending_proposals(
     Idempotent: a second run at the same instant finds nothing left to change. The ids are
     returned so the renter notice (H023-2) can be sent in the same transaction.
     """
-    result = session.execute(
+    rows = session.execute(
         update(Rental)
         .where(pending_is_expired(now), *where)
         .values(status="expired")
-        .returning(Rental.id)
+        .returning(Rental.id, Rental.renter_id, Rental.listing_id, Rental.listing_snapshot)
         .execution_options(synchronize_session=False)
-    )
-    return sorted(result.scalars().all())
+    ).all()
+    for _rental_id, renter_id, listing_id, snapshot in rows:
+        create_notification(
+            session,
+            renter_id,
+            "proposal_expired",
+            _rental_id,
+            {
+                "listing_id": listing_id,
+                "listing_title": snapshot.get("title", "Anúncio indisponível"),
+            },
+        )
+    return sorted(row.id for row in rows)
