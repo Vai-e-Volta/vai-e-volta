@@ -183,7 +183,9 @@ avisos aos locatários ficam na H023-1.
 RN-64) e só aluguel `accepted` com `start_date` menor ou igual a hoje (`409 INVALID_STATE` nos demais
 casos, inclusive antes do início). Passa a `completed`, grava `returned_on` com o dia de hoje e vai
 para o histórico (RN-66); responde `204`. Aluguel atrasado conclui normalmente, sem multa nem
-bloqueio. A devolução antecipada, que encurta o período, é a H021-2, e o aviso ao locatário, a H023-2.
+bloqueio. Quando existe pedido de devolução antecipada e a confirmação ocorre antes do fim previsto,
+a API preserva `original_end_date`, encurta `end_date` para hoje e recalcula `estimated_total` pela
+quantidade inclusiva de diárias. O período restante fica disponível para outra proposta aceita.
 
 A migração `H022-1` cria `notifications` (RN-68). O banco guarda só dados (`type` e `payload`),
 nunca a frase, e um CHECK recusa chaves de dados pessoais no `payload`. O índice único parcial
