@@ -193,6 +193,29 @@ def test_API_ADS_09_owner_accepts_a_pending_proposal(world: AcceptWorld) -> None
     assert world.state(rental_id) == ("accepted", NOW)
 
 
+def test_API_RNT_05_acceptance_notifies_renter_and_overlapping_refusal(world: AcceptWorld) -> None:
+    accepted_id = world.proposal(renter_id=world.renter_id)
+    overlapping_id = world.proposal(renter_id=world.other_renter_id)
+
+    response = world.accept(world.owner_id, accepted_id)
+
+    assert response.status_code == 204
+    with Session(get_engine()) as session:
+        notices = list(
+            session.scalars(
+                select(Notification).where(
+                    Notification.rental_id.in_((accepted_id, overlapping_id))
+                )
+            )
+        )
+    assert {(item.rental_id, item.user_id, item.type) for item in notices} == {
+        (accepted_id, world.renter_id, "proposal_accepted"),
+        (overlapping_id, world.other_renter_id, "proposal_rejected"),
+    }
+    rejected = next(item for item in notices if item.rental_id == overlapping_id)
+    assert rejected.payload["reason"] == "overlap"
+
+
 def test_API_RNT_09_acceptance_notifies_expired_proposals(world: AcceptWorld) -> None:
     accepted_id = world.proposal(renter_id=world.renter_id)
     expired_id = world.proposal(

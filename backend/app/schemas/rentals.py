@@ -3,7 +3,18 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
+
+
+class RentalProposalRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start_date: date
+    end_date: date
+
+
+class RentalProposalCreated(BaseModel):
+    id: int
 
 
 class PickupAddress(BaseModel):

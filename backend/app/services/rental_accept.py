@@ -3,7 +3,7 @@
 Validation order follows the technical document: owner, then state and expiry, then the
 transaction that accepts the proposal and settles the overlapping ones. The database has the last
 word on overlaps (RN-42): if its exclusion constraint fires, the whole transaction is undone and the
-answer is 409 RENTAL_OVERLAP. The notices to the renters (H023-1) are not part of this step.
+answer is 409 RENTAL_OVERLAP. Notices are part of the same transaction (H023-1).
 """
 
 from __future__ import annotations
@@ -81,6 +81,18 @@ def accept_proposal(db: Session, user: User, rental_id: int) -> None:
     try:
         rental.status = "accepted"
         rental.responded_at = now
+        create_notification(
+            db,
+            rental.renter_id,
+            "proposal_accepted",
+            rental.id,
+            {
+                "listing_id": rental.listing_id,
+                "listing_title": rental.listing_snapshot.get("title", "Anúncio indisponível"),
+                "start_date": rental.start_date.isoformat(),
+                "end_date": rental.end_date.isoformat(),
+            },
+        )
 
         # RN-46, same transaction: overlapping pending proposals of this listing are settled.
         # This query also flushes the acceptance, which is where the constraint can fire.
@@ -115,6 +127,19 @@ def accept_proposal(db: Session, user: User, rental_id: int) -> None:
             else:
                 other.status = "rejected"
                 other.responded_at = now
+                create_notification(
+                    db,
+                    other.renter_id,
+                    "proposal_rejected",
+                    other.id,
+                    {
+                        "listing_id": listing_id,
+                        "listing_title": other.listing_snapshot.get(
+                            "title", "Anúncio indisponível"
+                        ),
+                        "reason": "overlap",
+                    },
+                )
         db.commit()
     except IntegrityError as error:
         # Nothing of this acceptance survives: not the proposal, not the refusals.

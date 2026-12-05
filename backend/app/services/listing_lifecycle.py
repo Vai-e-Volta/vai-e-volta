@@ -6,7 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.errors import ApiError
-from app.models import Listing, Notification, Rental, User
+from app.models import Listing, Rental, User
+from app.services.notifications import create_notification
 from app.services.proposal_expiry import proposal_has_expired
 from app.services.rental_situation import today_br
 
@@ -61,17 +62,16 @@ def change_listing_status(db: Session, user: User, listing_id: int, action: str)
             continue
         rental.status = "rejected"
         rental.responded_at = now
-        db.add(
-            Notification(
-                user_id=rental.renter_id,
-                type="proposal_rejected",
-                rental_id=rental.id,
-                payload={
-                    "listing_id": listing.id,
-                    "listing_title": rental.listing_snapshot.get("title", listing.title),
-                    "reason": "listing_unavailable",
-                },
-            )
+        create_notification(
+            db,
+            rental.renter_id,
+            "proposal_rejected",
+            rental.id,
+            {
+                "listing_id": listing.id,
+                "listing_title": rental.listing_snapshot.get("title", listing.title),
+                "reason": "listing_unavailable",
+            },
         )
     listing.status = "paused" if action == "pause" else "deleted"
     listing.updated_at = now

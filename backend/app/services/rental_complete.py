@@ -1,12 +1,13 @@
 """Owner marks a rental as returned (F-40; RN-64).
 
-Only the plain completion lives here. The early return, which shortens the period and recalculates
-the estimated value, is H021-2, and the notice to the renter is H023-2.
+The early return shortens the booked period and recalculates the estimated value. The notice to the
+renter is H023-2.
 """
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -45,6 +46,16 @@ def mark_rental_returned(db: Session, user: User, rental_id: int) -> None:
             status_code=409,
             code="INVALID_STATE",
             message="Só um aluguel aceito e já iniciado pode ser marcado como devolvido.",
+        )
+
+    # A requested early return frees the unused dates as soon as the owner confirms it.
+    # Update end_date in the same transaction as the status so rentals_no_overlap sees the
+    # shorter period and another proposal can use the released dates.
+    if rental.return_requested_at is not None and today < rental.end_date:
+        rental.original_end_date = rental.end_date
+        rental.end_date = today
+        rental.estimated_total = rental.daily_price_snapshot * Decimal(
+            (today - rental.start_date).days + 1
         )
 
     # An overdue rental can be completed like any other: lateness has no fine and no block.
