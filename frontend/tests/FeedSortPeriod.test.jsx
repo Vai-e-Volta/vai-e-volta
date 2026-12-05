@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AppRoutes from '../src/AppRoutes';
 import { parsePeriod } from '../src/utils/feedFilters';
 import { jsonResponse, renderWithProviders } from './renderWithProviders';
@@ -117,24 +117,39 @@ describe('disponibilidade (F-21, RN-28)', () => {
 });
 
 describe('período na lateral (F-22)', () => {
-  it('aplica o período com as duas datas no formato da API', async () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T12:00:00-03:00'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function pickFilterDate(user, group, label, brDate) {
+    await user.click(within(group).getByLabelText(label));
+    const dialog = within(group).getByRole('dialog', { name: `Calendário: ${label}` });
+    await user.click(within(dialog).getByRole('button', { name: brDate }));
+  }
+
+  it('aplica o período escolhido nos calendários no formato da API', async () => {
     const fetchMock = mockApi();
     const user = userEvent.setup();
     const sidebar = await renderFeed();
     const group = within(sidebar).getByRole('group', { name: 'Período' });
 
-    await user.type(within(group).getByLabelText('Preciso de'), '01122099');
-    await user.type(within(group).getByLabelText('até'), '03122099');
-    expect(within(group).getByLabelText('Preciso de')).toHaveValue('01/12/2099');
+    await pickFilterDate(user, group, 'Preciso de', '01/12/2026');
+    await pickFilterDate(user, group, 'até', '03/12/2026');
+    expect(within(group).getByLabelText('Preciso de')).toHaveTextContent('01/12/2026');
     await user.click(within(group).getByRole('button', { name: 'Aplicar período' }));
 
     expect(screen.getByTestId('search')).toHaveTextContent(
-      '?needed_from=2099-12-01&needed_until=2099-12-03',
+      '?needed_from=2026-12-01&needed_until=2026-12-03',
     );
     await vi.waitFor(() => {
       const params = lastFeedCall(fetchMock);
-      expect(params.get('needed_from')).toBe('2099-12-01');
-      expect(params.get('needed_until')).toBe('2099-12-03');
+      expect(params.get('needed_from')).toBe('2026-12-01');
+      expect(params.get('needed_until')).toBe('2026-12-03');
     });
     expect(screen.getByRole('button', { name: 'Filtros (1)' })).toBeInTheDocument();
   });
@@ -145,7 +160,7 @@ describe('período na lateral (F-22)', () => {
     const sidebar = await renderFeed();
     const group = within(sidebar).getByRole('group', { name: 'Período' });
 
-    await user.type(within(group).getByLabelText('Preciso de'), '01/12/2099');
+    await pickFilterDate(user, group, 'Preciso de', '01/12/2026');
     await user.click(within(group).getByRole('button', { name: 'Aplicar período' }));
 
     expect(within(group).getByLabelText('até')).toHaveAttribute('aria-invalid', 'true');
@@ -159,10 +174,10 @@ describe('período na lateral (F-22)', () => {
     const sidebar = await renderFeed('/?needed_from=2099-12-01&needed_until=2099-12-03&q=x');
     const group = within(sidebar).getByRole('group', { name: 'Período' });
 
-    expect(within(group).getByLabelText('Preciso de')).toHaveValue('01/12/2099');
+    expect(within(group).getByLabelText('Preciso de')).toHaveTextContent('01/12/2099');
     await user.click(within(group).getByRole('button', { name: 'Limpar período' }));
 
     expect(screen.getByTestId('search')).toHaveTextContent('?q=x');
-    expect(within(group).getByLabelText('Preciso de')).toHaveValue('');
+    expect(within(group).getByLabelText('Preciso de')).toHaveTextContent('Selecionar data');
   });
 });

@@ -67,6 +67,8 @@ export default function RentalCard({ rental, role, children }) {
             >
               @{person.username}
             </Link>
+          ) : person?.name ? (
+            <span className="text-slate-200">{person.name}</span>
           ) : (
             <span className="italic">usuário excluído</span>
           )}

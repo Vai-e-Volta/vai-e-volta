@@ -16,6 +16,7 @@ class MyListing(BaseModel):
     available_from: date
     available_until: date
     status: str
+    situation: str = "available"
     pickup_cep: str
     pickup_street: str
     pickup_number: str

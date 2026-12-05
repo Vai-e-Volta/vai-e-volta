@@ -185,4 +185,69 @@ describe('editar anúncio (F-41)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Só o dono edita o anúncio.');
   });
+
+  it('busca os campos privados do dono em /api/me/listings/{id} quando o detalhe público os omite', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
+      if (url === '/api/auth/me') return jsonResponse(200, { id: 'u1', username: 'ana_teste' });
+      if (url === '/api/categories')
+        return jsonResponse(200, [
+          { id: 1, name: 'Ferramentas' },
+          { id: 2, name: 'Livros' },
+        ]);
+      if (url === '/api/listings/l1' && (!options.method || options.method === 'GET')) {
+        return jsonResponse(200, {
+          id: 'l1',
+          is_owner: true,
+          unavailable: false,
+          status: 'active',
+          title: 'Furadeira de impacto',
+          description: 'Acompanha maleta.',
+          daily_price: '25.00',
+          max_days: 7,
+          available_from: '2099-01-01',
+          available_until: '2099-01-31',
+          category: 'Ferramentas',
+          tags: ['ferramenta'],
+          photos: [{ id: 10, filename: 'a.jpg' }],
+          owner_username: 'ana_teste',
+          pickup_street: 'Rua das Flores',
+          pickup_neighborhood: 'Centro',
+          pickup_city: 'Rio Grande',
+          pickup_number: null,
+          pickup_complement: null,
+        });
+      }
+      if (url === '/api/me/listings/l1') {
+        return jsonResponse(200, {
+          id: 'l1',
+          category_id: 1,
+          title: 'Furadeira de impacto',
+          description: 'Acompanha maleta.',
+          daily_price: '25.00',
+          max_days: 7,
+          available_from: '2099-01-01',
+          available_until: '2099-01-31',
+          status: 'active',
+          situation: 'available',
+          pickup_cep: '96200000',
+          pickup_street: 'Rua das Flores',
+          pickup_number: '100',
+          pickup_complement: 'Fundos',
+          pickup_neighborhood: 'Centro',
+          pickup_city: 'Rio Grande',
+          pickup_state: 'RS',
+          created_at: '2026-12-01T10:00:00Z',
+        });
+      }
+      throw new Error(`URL inesperada: ${options.method ?? 'GET'} ${url}`);
+    });
+
+    await renderEdit();
+
+    expect(screen.getByLabelText(/Categoria/)).toHaveValue('1');
+    expect(screen.getByLabelText(/^CEP/)).toHaveValue('96200-000');
+    expect(screen.getByLabelText(/^Número/)).toHaveValue('100');
+    expect(screen.getByLabelText(/Complemento/)).toHaveValue('Fundos');
+    expect(screen.getByLabelText(/^UF/)).toHaveValue('RS');
+  });
 });

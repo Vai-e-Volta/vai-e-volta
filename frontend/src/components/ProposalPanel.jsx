@@ -38,7 +38,7 @@ function problemFrom(error) {
  * Propor aluguel (F-30, F-32 a F-34): o botão abre a escolha do período; a tela confere
  * as regras básicas (RN-37 a RN-39) e a API decide. Não aparece para o dono (RN-33).
  */
-export default function ProposalPanel({ listing }) {
+export default function ProposalPanel({ listing, bookedPeriods = [] }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [period, setPeriod] = useState(EMPTY);
@@ -49,7 +49,7 @@ export default function ProposalPanel({ listing }) {
   const id = String(listing.id);
 
   useEffect(() => {
-    if (open) panelRef.current?.querySelector('input')?.focus();
+    if (open) panelRef.current?.querySelector('button')?.focus();
   }, [open]);
 
   const mutation = useMutation({
@@ -118,6 +118,10 @@ export default function ProposalPanel({ listing }) {
     );
   }
 
+  const today = todayIso();
+  const minDate =
+    listing.available_from && listing.available_from > today ? listing.available_from : today;
+
   return (
     <section
       ref={panelRef}
@@ -136,6 +140,10 @@ export default function ProposalPanel({ listing }) {
           value={period}
           errors={errors}
           dailyPrice={listing.daily_price}
+          minDate={minDate}
+          maxDate={listing.available_until}
+          maxDays={listing.max_days}
+          bookedPeriods={bookedPeriods}
           onChange={handleChange}
         />
         {problem && (

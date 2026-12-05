@@ -1417,6 +1417,84 @@
         }
       }
     },
+    "/api/me/listings/{listing_id}": {
+      "get": {
+        "tags": [
+          "listings"
+        ],
+        "summary": "My Listing Detail",
+        "operationId": "my_listing_detail_api_me_listings__listing_id__get",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyListing"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notifications": {
       "get": {
         "tags": [
@@ -2495,6 +2573,53 @@
             "type": "string",
             "title": "Other Party Name"
           },
+          "other_party_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Party Username"
+          },
+          "return_requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Requested At"
+          },
+          "returned_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned On"
+          },
+          "original_end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original End Date"
+          },
           "other_party_phone": {
             "type": "string",
             "title": "Other Party Phone"
@@ -2809,6 +2934,10 @@
             "format": "email",
             "title": "Email"
           },
+          "cpf": {
+            "type": "string",
+            "title": "Cpf"
+          },
           "phone": {
             "type": "string",
             "title": "Phone"
@@ -2860,6 +2989,7 @@
           "full_name",
           "username",
           "email",
+          "cpf",
           "phone",
           "cep",
           "street",
@@ -2911,6 +3041,11 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "situation": {
+            "type": "string",
+            "title": "Situation",
+            "default": "available"
           },
           "pickup_cep": {
             "type": "string",
@@ -3599,6 +3734,53 @@
           "other_party_name": {
             "type": "string",
             "title": "Other Party Name"
+          },
+          "other_party_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Party Username"
+          },
+          "return_requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Requested At"
+          },
+          "returned_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned On"
+          },
+          "original_end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original End Date"
           }
         },
         "type": "object",

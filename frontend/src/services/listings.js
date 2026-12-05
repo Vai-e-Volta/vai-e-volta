@@ -60,11 +60,11 @@ export function getListing(id) {
 
 /**
  * Períodos já reservados do anúncio (F-29): GET /api/listings/{id}/booked-periods.
- * Aceita a lista ou { periods: [...] }; cada período tem start_date e end_date (AAAA-MM-DD).
+ * Aceita a lista ou { items: [...] } / { periods: [...] }; cada período tem start_date e end_date.
  */
 export async function getBookedPeriods(id) {
   const data = await api.get(`/listings/${encodeURIComponent(id)}/booked-periods`);
-  return Array.isArray(data) ? data : (data?.periods ?? []);
+  return Array.isArray(data) ? data : (data?.items ?? data?.periods ?? []);
 }
 
 /** Foto do anúncio vinda da API ({ id, url } ou { id, filename }) → endereço público. */

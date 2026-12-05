@@ -91,6 +91,22 @@ describe('página do item (F-28, F-29)', () => {
 
     expect(await screen.findByText('Nenhum período reservado até agora.')).toBeInTheDocument();
   });
+
+  it('lê períodos reservados no formato { items } retornado pela API real', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      if (url === '/api/auth/me') return jsonResponse(200, { id: 1, username: 'ana_teste' });
+      if (url === '/api/listings/7') return jsonResponse(200, LISTING);
+      if (url === '/api/listings/7/booked-periods') {
+        return jsonResponse(200, {
+          items: [{ start_date: '2026-12-10', end_date: '2026-12-12' }],
+        });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+    renderWithProviders(<AppRoutes />, { route: '/itens/7' });
+
+    expect(await screen.findByText('10/12/2026 a 12/12/2026')).toBeInTheDocument();
+  });
 });
 
 describe('UT-ITM-01 botão de proposta e visão do dono (RN-33, F-31)', () => {

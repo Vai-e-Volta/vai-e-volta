@@ -143,4 +143,52 @@ describe('aceitar e recusar proposta (F-39, F-44)', () => {
     expect(card).toHaveTextContent('Dono: @ana_teste · (53) 90000-0000');
     expect(within(card).queryByRole('button', { name: 'Aceitar' })).not.toBeInTheDocument();
   });
+
+  it('adapta o formato plano real retornado pelo backend em GET /api/me/rentals', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      if (url === '/api/auth/me') return jsonResponse(200, { id: 2, username: 'davi_teste' });
+      if (url.startsWith('/api/me/rentals?role=renter&scope=active')) {
+        return jsonResponse(200, {
+          items: [
+            {
+              id: 42,
+              listing_id: 11,
+              title: 'Caixa de som',
+              cover_photo: 'capa.jpg',
+              start_date: '2099-12-10',
+              end_date: '2099-12-12',
+              status: 'accepted',
+              situation: 'Reservado',
+              daily_price: '15.00',
+              estimated_total: '45.00',
+              created_at: '2026-12-01T10:00:00Z',
+              other_party_name: 'Ana Teste',
+              other_party_username: 'ana_teste',
+              other_party_phone: '53900000000',
+              pickup_address: {
+                street: 'Rua Exemplo',
+                number: '100',
+                complement: 'Casa 2',
+                neighborhood: 'Centro',
+                city: 'Rio Grande',
+                state: 'RS',
+              },
+            },
+          ],
+          next_cursor: null,
+          total: 1,
+        });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+    renderWithProviders(<AppRoutes />, { route: '/alugueis?visao=alugando' });
+
+    const card = await screen.findByRole('article', { name: /^Caixa de som, Reservado/ });
+    expect(within(card).getByRole('link', { name: 'Caixa de som' })).toHaveAttribute(
+      'href',
+      '/itens/11',
+    );
+    expect(card).toHaveTextContent('Retirada: Rua Exemplo, 100, Casa 2 · Centro, Rio Grande');
+    expect(card).toHaveTextContent('Dono: @ana_teste · (53) 90000-0000');
+  });
 });

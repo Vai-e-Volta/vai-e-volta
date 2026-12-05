@@ -84,3 +84,28 @@ export function isoToBrDate(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
   return match ? `${match[3]}/${match[2]}/${match[1]}` : '';
 }
+
+/** Aceita tanto "AAAA-MM-DD" (calendário) quanto "dd/mm/aaaa" → "AAAA-MM-DD" válido ou null. */
+export function parseDateInput(value) {
+  const text = String(value ?? '').trim();
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (isoMatch) {
+    const [, year, month, day] = isoMatch;
+    if (Number(year) < 1900) return null;
+    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    if (date.getUTCDate() !== Number(day) || date.getUTCMonth() !== Number(month) - 1) return null;
+    return text;
+  }
+  return parseBrDate(text);
+}
+
+/** Soma N dias a uma data "AAAA-MM-DD" em UTC e devolve "AAAA-MM-DD". */
+export function addDaysIso(isoDate, days) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate ?? '');
+  if (!match) return '';
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days));
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}

@@ -18,6 +18,7 @@ class MeResponse(BaseModel):
     full_name: str
     username: str
     email: str = Field(json_schema_extra={"format": "email"})
+    cpf: str
     phone: str
     cep: str
     street: str

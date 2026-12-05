@@ -1,62 +1,39 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { parsePeriod } from '../../utils/feedFilters';
-import { isoToBrDate, maskDate } from '../../utils/format';
+import CalendarField from '../CalendarField';
 import FilterSection from './FilterSection';
-import { smallInputClassName } from './filterStyles';
-
-function DateInput({ label, value, error, onChange }) {
-  const id = useId();
-  const errorId = `${id}-erro`;
-  return (
-    <div className="min-w-0">
-      <label htmlFor={id} className="text-xs text-slate-400">
-        {label}
-      </label>
-      <input
-        id={id}
-        value={value}
-        onChange={(event) => onChange(maskDate(event.target.value))}
-        inputMode="numeric"
-        placeholder="dd/mm/aaaa"
-        autoComplete="off"
-        maxLength={10}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        className={`mt-1 ${smallInputClassName}`}
-      />
-      {error && (
-        <p id={errorId} className="mt-1 text-xs text-red-300">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /**
- * Período desejado (F-22): "preciso de … até …". Só vale com as duas datas (RN-29); a
- * tela usa dd/mm/aaaa, qualquer que seja o idioma do navegador, e envia AAAA-MM-DD.
+ * Período desejado (F-22): "preciso de … até …" escolhido em calendários.
+ * Só vale com as duas datas (RN-29) e envia AAAA-MM-DD na URL/API.
  */
 export default function PeriodFilter({ from, until, onChange }) {
-  const [text, setText] = useState({ from: isoToBrDate(from), until: isoToBrDate(until) });
+  const [dates, setDates] = useState({ from: from ?? '', until: until ?? '' });
   const [synced, setSynced] = useState({ from, until });
+  const [activeField, setActiveField] = useState(null);
   const [errors, setErrors] = useState({});
 
   // A URL mudou por fora (limpar, voltar): os campos mostram os novos valores.
   if (synced.from !== from || synced.until !== until) {
     setSynced({ from, until });
-    setText({ from: isoToBrDate(from), until: isoToBrDate(until) });
+    setDates({ from: from ?? '', until: until ?? '' });
     setErrors({});
   }
 
   function update(field, value) {
-    setText((current) => ({ ...current, [field]: value }));
+    setDates((current) => {
+      const next = { ...current, [field]: value };
+      if (field === 'from' && value && next.until && next.until < value) {
+        next.until = '';
+      }
+      return next;
+    });
     setErrors({});
   }
 
   function handleSubmit(event) {
     event.preventDefault();
-    const result = parsePeriod(text.from, text.until);
+    const result = parsePeriod(dates.from, dates.until);
     setErrors(result.errors);
     if (Object.keys(result.errors).length === 0) onChange(result.values);
   }
@@ -67,16 +44,28 @@ export default function PeriodFilter({ from, until, onChange }) {
       onClear={from || until ? () => onChange({ needed_from: null, needed_until: null }) : null}
     >
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <DateInput
+        <CalendarField
           label="Preciso de"
-          value={text.from}
+          value={dates.from}
           error={errors.needed_from}
+          rangeStart={dates.from}
+          rangeEnd={dates.until}
+          compact
+          open={activeField === 'from'}
+          onOpenChange={(open) => setActiveField(open ? 'from' : null)}
           onChange={(value) => update('from', value)}
         />
-        <DateInput
+        <CalendarField
           label="até"
-          value={text.until}
+          value={dates.until}
           error={errors.needed_until}
+          min={dates.from || undefined}
+          defaultMonth={dates.from || undefined}
+          rangeStart={dates.from}
+          rangeEnd={dates.until}
+          compact
+          open={activeField === 'until'}
+          onOpenChange={(open) => setActiveField(open ? 'until' : null)}
           onChange={(value) => update('until', value)}
         />
         <button

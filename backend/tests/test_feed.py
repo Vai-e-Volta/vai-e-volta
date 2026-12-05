@@ -242,6 +242,11 @@ def test_my_listings_are_private_and_paginated(
     assert first.status_code == 200
     assert first.json()["total"] == 2
     assert first.json()["items"][0]["pickup_street"] == "Rua Privada"
+    assert first.json()["items"][0]["situation"] == "available"
+    detail = client.get(f"/api/me/listings/{ids[0]}")
+    assert detail.status_code == 200
+    assert detail.json()["pickup_street"] == "Rua Privada"
+    assert client.get("/api/me/listings/999999999").status_code == 404
     second = client.get(
         "/api/me/listings", params={"limit": 1, "cursor": first.json()["next_cursor"]}
     )

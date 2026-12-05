@@ -1,4 +1,4 @@
-import { isoToBrDate, parseBrDate } from './format';
+import { isoToBrDate, parseDateInput } from './format';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -15,18 +15,18 @@ export function estimatedTotal(dailyPrice, days) {
 }
 
 /**
- * Valida o período digitado (dd/mm/aaaa) com as regras que a tela também confere
+ * Valida o período escolhido com as regras que a tela também confere
  * (RN-37, RN-38, RN-39). A API continua decidindo; aqui é só um auxílio.
  */
 export function validateProposal({ start, end }, listing, today) {
   const errors = {};
-  const values = { start_date: parseBrDate(start), end_date: parseBrDate(end) };
+  const values = { start_date: parseDateInput(start), end_date: parseDateInput(end) };
 
-  if (!start.trim()) errors.start_date = 'Informe a data de início.';
+  if (!String(start ?? '').trim()) errors.start_date = 'Informe a data de início.';
   else if (!values.start_date) errors.start_date = 'Data inválida. Use dd/mm/aaaa.';
   else if (values.start_date < today) errors.start_date = 'O início não pode ser antes de hoje.';
 
-  if (!end.trim()) errors.end_date = 'Informe a data de fim.';
+  if (!String(end ?? '').trim()) errors.end_date = 'Informe a data de fim.';
   else if (!values.end_date) errors.end_date = 'Data inválida. Use dd/mm/aaaa.';
   else if (values.start_date && values.end_date < values.start_date) {
     errors.end_date = 'O fim deve ser no mesmo dia ou depois do início.';
@@ -51,8 +51,8 @@ export function validateProposal({ start, end }, listing, today) {
 
 /** Resumo "N dia(s) · R$ X" (F-33) quando as duas datas formam um período válido. */
 export function proposalSummary({ start, end }, dailyPrice) {
-  const startIso = parseBrDate(start);
-  const endIso = parseBrDate(end);
+  const startIso = parseDateInput(start);
+  const endIso = parseDateInput(end);
   if (!startIso || !endIso || endIso < startIso) return null;
   const days = rentalDays(startIso, endIso);
   return { days, total: estimatedTotal(dailyPrice, days) };

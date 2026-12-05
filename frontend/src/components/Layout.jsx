@@ -16,7 +16,7 @@ export default function Layout() {
       >
         Pular para o conteúdo
       </a>
-      <header className="border-b border-line bg-surface/80 backdrop-blur">
+      <header className="relative z-40 border-b border-line bg-surface/80 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
           <Link
             to="/"

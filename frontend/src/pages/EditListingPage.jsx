@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import ListingForm from '../components/ListingForm';
 import LoadingScreen from '../components/LoadingScreen';
 import { getListing, updateListing } from '../services/listings';
+import { getMyListing } from '../services/rentals';
 import { listingToForm, toListingUpdateFormData } from '../utils/listingValidation';
 
 const ACTIVE_RENTAL_MESSAGE =
@@ -43,11 +44,26 @@ export default function EditListingPage() {
     retry: (failureCount, queryError) => queryError.status >= 500 && failureCount < 1,
   });
 
-  if (isPending) return <LoadingScreen />;
+  const needsOwnerFields = Boolean(listing?.is_owner && !listing.pickup_cep);
+  const ownerQuery = useQuery({
+    queryKey: ['me', 'listing', id],
+    queryFn: () => getMyListing(id),
+    enabled: needsOwnerFields,
+    retry: (failureCount, queryError) => queryError.status >= 500 && failureCount < 1,
+  });
+
+  if (isPending || (needsOwnerFields && ownerQuery.isPending)) return <LoadingScreen />;
   if (error?.status === 404) {
     return <Message title="Anúncio não encontrado" text="Este anúncio não existe." />;
   }
-  if (error) return <Message title="Não foi possível carregar o anúncio" text={error.message} />;
+  if (error || ownerQuery.error) {
+    return (
+      <Message
+        title="Não foi possível carregar o anúncio"
+        text={(error ?? ownerQuery.error).message}
+      />
+    );
+  }
   if (!listing.is_owner) {
     return (
       <Message
@@ -58,7 +74,8 @@ export default function EditListingPage() {
     );
   }
 
-  const initial = listingToForm(listing);
+  const fullListing = ownerQuery.data ? { ...listing, ...ownerQuery.data } : listing;
+  const initial = listingToForm(fullListing);
 
   async function handleSubmit(values, photos) {
     const data = toListingUpdateFormData(values, initial.values, photos, initial.photos);
@@ -74,6 +91,7 @@ export default function EditListingPage() {
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['listing', id] }),
+        queryClient.invalidateQueries({ queryKey: ['me', 'listing', id] }),
         queryClient.invalidateQueries({ queryKey: ['listings'] }),
         queryClient.invalidateQueries({ queryKey: ['me', 'listings'] }),
       ]);

@@ -1,59 +1,81 @@
-import { useId } from 'react';
-import { formatCurrency, maskDate } from '../utils/format';
+import { useState } from 'react';
+import { addDaysIso, formatCurrency, parseDateInput } from '../utils/format';
 import { proposalSummary } from '../utils/rentalPeriod';
-import { inputClassName } from './FormField';
+import CalendarField from './CalendarField';
 
-function DateField({ label, name, value, error, onChange }) {
-  const id = useId();
-  const errorId = `${id}-erro`;
-  return (
-    <div className="min-w-0 flex-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-200">
-        {label}
-      </label>
-      <input
-        id={id}
-        name={name}
-        value={value}
-        onChange={(event) => onChange(maskDate(event.target.value))}
-        inputMode="numeric"
-        placeholder="dd/mm/aaaa"
-        autoComplete="off"
-        maxLength={10}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        className={`mt-1.5 ${inputClassName}`}
-      />
-      {error && (
-        <p id={errorId} className="mt-1.5 text-sm text-red-300">
-          {error}
-        </p>
-      )}
-    </div>
-  );
+function computeEndMax(startIso, maxDate, maxDays, bookedPeriods) {
+  let limit = maxDate ?? '';
+  if (startIso && maxDays >= 1) {
+    const byDays = addDaysIso(startIso, maxDays - 1);
+    if (byDays && (!limit || byDays < limit)) limit = byDays;
+  }
+  if (startIso && bookedPeriods.length > 0) {
+    const nextBooked = bookedPeriods
+      .map((p) => p.start_date)
+      .filter((date) => date && date > startIso)
+      .sort()[0];
+    if (nextBooked) {
+      const beforeBooked = addDaysIso(nextBooked, -1);
+      if (beforeBooked && (!limit || beforeBooked < limit)) limit = beforeBooked;
+    }
+  }
+  return limit || undefined;
 }
 
 /**
- * Escolha do período (F-32) com início e fim em dd/mm/aaaa e o resumo "N dia(s) · R$ X"
+ * Escolha do período (F-32) por calendários de início e fim, com o resumo "N dia(s) · R$ X"
  * (F-33). O resumo é só um auxílio visual; o valor vale como estimativa (RN-43).
  */
-export default function DateRangePicker({ value, errors = {}, dailyPrice, onChange }) {
+export default function DateRangePicker({
+  value,
+  errors = {},
+  dailyPrice,
+  onChange,
+  minDate,
+  maxDate,
+  maxDays,
+  bookedPeriods = [],
+}) {
+  const [activeField, setActiveField] = useState(null);
+  const startIso = parseDateInput(value.start) ?? '';
+  const endIso = parseDateInput(value.end) ?? '';
   const summary = proposalSummary(value, dailyPrice);
+  const endMax = computeEndMax(startIso, maxDate, maxDays, bookedPeriods);
+
+  function handleStartChange(start) {
+    const nextEnd = start && endIso && endIso < start ? '' : value.end;
+    onChange({ ...value, start, end: nextEnd });
+  }
+
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row">
-        <DateField
+        <CalendarField
           label="Início"
-          name="start_date"
           value={value.start}
           error={errors.start_date}
-          onChange={(start) => onChange({ ...value, start })}
+          min={minDate}
+          max={maxDate}
+          bookedPeriods={bookedPeriods}
+          rangeStart={startIso}
+          rangeEnd={endIso}
+          open={activeField === 'start'}
+          onOpenChange={(open) => setActiveField(open ? 'start' : null)}
+          onChange={handleStartChange}
         />
-        <DateField
+        <CalendarField
           label="Fim"
-          name="end_date"
           value={value.end}
           error={errors.end_date}
+          min={startIso || minDate}
+          max={endMax}
+          defaultMonth={startIso || minDate}
+          bookedPeriods={bookedPeriods}
+          rangeStart={startIso}
+          rangeEnd={endIso}
+          align="right"
+          open={activeField === 'end'}
+          onOpenChange={(open) => setActiveField(open ? 'end' : null)}
           onChange={(end) => onChange({ ...value, end })}
         />
       </div>

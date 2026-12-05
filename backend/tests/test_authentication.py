@@ -155,6 +155,7 @@ def test_login_session_me_and_logout(auth_context: tuple[TestClient, str]) -> No
     assert "httponly" in response.headers["set-cookie"].lower()
     assert "samesite=lax" in response.headers["set-cookie"].lower()
     assert client.get("/api/auth/me").json()["email"] == payload["email"]
+    assert client.get("/api/auth/me").json()["cpf"] == payload["cpf"]
 
     other_client = TestClient(app)
     bad_known = other_client.post(

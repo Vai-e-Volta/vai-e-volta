@@ -56,15 +56,8 @@ function pickupAddress(listing) {
   return [line1, line2].filter(Boolean);
 }
 
-function BookedPeriods({ id }) {
-  const {
-    data: periods,
-    error,
-    isPending,
-  } = useQuery({
-    queryKey: ['listing', id, 'booked-periods'],
-    queryFn: () => getBookedPeriods(id),
-  });
+function BookedPeriods({ query }) {
+  const { data: periods, error, isPending } = query;
 
   return (
     <section aria-labelledby="periodos" className="rounded-xl border border-line bg-panel p-5">
@@ -132,6 +125,11 @@ export default function ItemPage() {
     queryFn: () => getListing(id),
     retry: (failureCount, queryError) => queryError.status >= 500 && failureCount < 1,
   });
+  const bookedQuery = useQuery({
+    queryKey: ['listing', id, 'booked-periods'],
+    queryFn: () => getBookedPeriods(id),
+    enabled: Boolean(listing && (!listing.unavailable || listing.is_owner)),
+  });
 
   if (isPending) return <LoadingScreen />;
   if (error?.status === 404) {
@@ -193,7 +191,7 @@ export default function ItemPage() {
             onDeleted={() => navigate('/', { replace: true, state: { listingDeleted: true } })}
           />
         ) : (
-          <ProposalPanel listing={listing} />
+          <ProposalPanel listing={listing} bookedPeriods={bookedQuery.data ?? []} />
         )}
 
         <dl className="grid gap-4 rounded-xl border border-line bg-panel p-5 sm:grid-cols-2">
@@ -222,7 +220,7 @@ export default function ItemPage() {
           )}
         </dl>
 
-        <BookedPeriods id={id} />
+        <BookedPeriods query={bookedQuery} />
       </div>
 
       <section aria-labelledby="descricao" className="lg:col-start-1 lg:row-start-2">

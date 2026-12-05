@@ -92,6 +92,10 @@ def serialize_rental_item(
         "estimated_total": rental.estimated_total,
         "created_at": rental.created_at,
         "other_party_name": "Usuário excluído" if deleted else other_party.full_name,
+        "other_party_username": None if deleted else other_party.username,
+        "return_requested_at": rental.return_requested_at,
+        "returned_on": rental.returned_on,
+        "original_end_date": rental.original_end_date,
     }
     is_party = viewer.id in (rental.renter_id, listing.owner_id)
     if rental.status == "accepted" and is_party and not deleted:

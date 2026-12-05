@@ -43,6 +43,10 @@ class RentalListItem(BaseModel):
     estimated_total: Decimal
     created_at: datetime
     other_party_name: str
+    other_party_username: str | None = None
+    return_requested_at: datetime | None = None
+    returned_on: date | None = None
+    original_end_date: date | None = None
 
 
 class AcceptedRentalListItem(RentalListItem):

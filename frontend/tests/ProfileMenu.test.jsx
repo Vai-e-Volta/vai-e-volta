@@ -40,6 +40,7 @@ describe('menu do perfil (F-09)', () => {
     const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
     expect(items).toEqual(['Perfil', 'Configurações', 'Meus anúncios', 'Sair']);
     expect(screen.getByRole('menuitem', { name: 'Perfil' })).toHaveFocus();
+    expect(screen.getByRole('banner')).toHaveClass('relative', 'z-40');
   });
 
   it('funciona pelo teclado: setas, Home, End e Esc devolve o foco ao botão', async () => {

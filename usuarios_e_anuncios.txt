@@ -1,0 +1,158 @@
+================================================================================
+VAI E VOLTA - USUÁRIOS E ANÚNCIOS DE TESTE
+================================================================================
+Aplicação Web: http://localhost:8080
+Login aceita:  Nome de usuário (username) OU E-mail + Senha
+Gerado em:     2026-12-04 (disponibilidade dos anúncios: 2026-12-04 até 2027-03-04)
+
+--------------------------------------------------------------------------------
+RESUMO RÁPIDO (LOGINS E SENHAS)
+--------------------------------------------------------------------------------
+1. lucas_mendes      | lucas.mendes@example.com      | Lucas#2026!
+2. mariana_oliveira  | mariana.oliveira@example.com  | Mariana@2026
+3. rafael_santos     | rafael.santos@example.com     | Rafael$2026
+4. juliana_almeida   | juliana.almeida@example.com   | Juliana#2026
+5. gabriel_silva     | gabriel.silva@example.com     | Gabriel@2026
+6. camila_ribeiro    | camila.ribeiro@example.com    | Camila$2026
+7. thiago_nunes      | thiago.nunes@example.com      | Thiago#2026
+8. fernanda_barbosa  | fernanda.barbosa@example.com  | Fernanda@2026
+
+================================================================================
+DADOS COMPLETOS DOS USUÁRIOS E SEUS ANÚNCIOS
+================================================================================
+
+[1] Lucas Mendes Ferreira
+  ID:       5c77c8bf-bf67-4e53-b94f-f1dcb89719a5
+  Usuário:  lucas_mendes
+  E-mail:   lucas.mendes@example.com
+  Senha:    Lucas#2026!
+  CPF:      52998224725
+  Telefone: 53991234001
+  Endereço: Rua Marechal Floriano Peixoto, 412, Apto 302 - Centro, Rio Grande/RS (CEP 96200190)
+  Anúncios:
+    - #4 | Furadeira de Impacto Sem Fio 20V
+      Categoria: Ferramentas (ID 1) | Diária: R$ 35.00 | Máx. dias: 10
+      Tags: ferramenta, furadeira, obra
+    - #5 | Lavadora de Alta Pressão Compacta 1600 PSI
+      Categoria: Casa e jardim (ID 4) | Diária: R$ 45.00 | Máx. dias: 7
+      Tags: limpeza, jardim, lavadora
+
+--------------------------------------------------------------------------------
+[2] Mariana Costa Oliveira
+  ID:       90adbc76-e66e-4b58-a9bf-2a624b63a617
+  Usuário:  mariana_oliveira
+  E-mail:   mariana.oliveira@example.com
+  Senha:    Mariana@2026
+  CPF:      61430892560
+  Telefone: 53991234002
+  Endereço: Avenida Rio Grande, 285, Casa B - Cassino, Rio Grande/RS (CEP 96205000)
+  Anúncios:
+    - #6 | Projetor Portátil Full HD HDMI
+      Categoria: Eletrônicos (ID 2) | Diária: R$ 65.00 | Máx. dias: 7
+      Tags: cinema, projetor, apresentação
+    - #7 | Box Trilogia de Fantasia Capa Dura (3 Volumes)
+      Categoria: Livros (ID 7) | Diária: R$ 12.00 | Máx. dias: 30
+      Tags: literatura, fantasia, leitura
+
+--------------------------------------------------------------------------------
+[3] Rafael Souza Santos
+  ID:       f3a14324-eb39-44b6-a6f8-5db27f869947
+  Usuário:  rafael_santos
+  E-mail:   rafael.santos@example.com
+  Senha:    Rafael$2026
+  CPF:      74821950332
+  Telefone: 53991234003
+  Endereço: Rua Dom Bosco, 730 - Cidade Nova, Rio Grande/RS (CEP 96211040)
+  Anúncios:
+    - #8 | Barraca de Camping 4 Pessoas Impermeável
+      Categoria: Esportes e lazer (ID 3) | Diária: R$ 40.00 | Máx. dias: 15
+      Tags: camping, trilha, aventura
+    - #9 | Patinete Elétrico Urbano Dobrável
+      Categoria: Veículos (ID 6) | Diária: R$ 55.00 | Máx. dias: 7
+      Tags: mobilidade, patinete, elétrico
+
+--------------------------------------------------------------------------------
+[4] Juliana Almeida Pereira
+  ID:       6352e709-b79e-4163-8e3d-e3b06bf52470
+  Usuário:  juliana_almeida
+  E-mail:   juliana.almeida@example.com
+  Senha:    Juliana#2026
+  CPF:      83145029606
+  Telefone: 53991234004
+  Endereço: Rua General Neto, 158, Sala 201 - Centro, Rio Grande/RS (CEP 96200230)
+  Anúncios:
+    - #10 | Câmera Mirrorless com Lente 50mm f/1.8
+      Categoria: Equipamentos (ID 5) | Diária: R$ 95.00 | Máx. dias: 10
+      Tags: fotografia, câmera, vídeo
+    - #11 | Caixa de Som Bluetooth 250W com Microfone
+      Categoria: Festas e jogos (ID 8) | Diária: R$ 60.00 | Máx. dias: 5
+      Tags: festa, música, karaokê
+
+--------------------------------------------------------------------------------
+[5] Gabriel Rodrigues Silva
+  ID:       d4354f07-2a28-4595-80b1-49c5b8dd7f77
+  Usuário:  gabriel_silva
+  E-mail:   gabriel.silva@example.com
+  Senha:    Gabriel@2026
+  CPF:      39481207579
+  Telefone: 53991234005
+  Endereço: Avenida Portugal, 910, Fundos - Parque Marinha, Rio Grande/RS (CEP 96215120)
+  Anúncios:
+    - #12 | Serra Tico-Tico Profissional 650W
+      Categoria: Ferramentas (ID 1) | Diária: R$ 30.00 | Máx. dias: 10
+      Tags: marcenaria, serra, madeira
+    - #13 | Tripé Profissional de Alumínio 1,70m
+      Categoria: Equipamentos (ID 5) | Diária: R$ 22.00 | Máx. dias: 14
+      Tags: fotografia, tripé, estúdio
+
+--------------------------------------------------------------------------------
+[6] Camila Martins Ribeiro
+  ID:       543e7ac8-9800-4372-b035-0049008d5778
+  Usuário:  camila_ribeiro
+  E-mail:   camila.ribeiro@example.com
+  Senha:    Camila$2026
+  CPF:      28594013850
+  Telefone: 53991234006
+  Endereço: Rua XV de Novembro, 640, Apto 104 - Centro, Pelotas/RS (CEP 96015145)
+  Anúncios:
+    - #14 | Escada Articulada Multifuncional 12 Degraus
+      Categoria: Casa e jardim (ID 4) | Diária: R$ 28.00 | Máx. dias: 10
+      Tags: reforma, escada, casa
+    - #15 | Jogo de Tabuleiro Ludo Clássico em Madeira
+      Categoria: Festas e jogos (ID 8) | Diária: R$ 14.00 | Máx. dias: 14
+      Tags: jogos, tabuleiro, diversão
+
+--------------------------------------------------------------------------------
+[7] Thiago Carvalho Nunes
+  ID:       bc7a55b0-f4d7-4c95-9e48-cf0c49b0eb36
+  Usuário:  thiago_nunes
+  E-mail:   thiago.nunes@example.com
+  Senha:    Thiago#2026
+  CPF:      90716348250
+  Telefone: 53991234007
+  Endereço: Rua Lisboa, 115 - Vila Militar, Rio Grande/RS (CEP 96207040)
+  Anúncios:
+    - #16 | Caixa Térmica 45L para Camping e Praia
+      Categoria: Esportes e lazer (ID 3) | Diária: R$ 20.00 | Máx. dias: 10
+      Tags: praia, camping, cooler
+    - #17 | Bicicleta Urbana Aro 29 com Freio a Disco
+      Categoria: Veículos (ID 6) | Diária: R$ 38.00 | Máx. dias: 15
+      Tags: bicicleta, passeio, ciclismo
+
+--------------------------------------------------------------------------------
+[8] Fernanda Lima Barbosa
+  ID:       67a4b7e6-503c-425c-a311-1da26b006220
+  Usuário:  fernanda_barbosa
+  E-mail:   fernanda.barbosa@example.com
+  Senha:    Fernanda@2026
+  CPF:      46208751985
+  Telefone: 51991234008
+  Endereço: Rua dos Andradas, 1020, Apto 501 - Centro Histórico, Porto Alegre/RS (CEP 90010270)
+  Anúncios:
+    - #18 | Caixa de Som Bluetooth Portátil à Prova d'Água
+      Categoria: Eletrônicos (ID 2) | Diária: R$ 25.00 | Máx. dias: 10
+      Tags: áudio, bluetooth, portátil
+    - #19 | Kit de Jardinagem Completo com Bolsa e 6 Peças
+      Categoria: Casa e jardim (ID 4) | Diária: R$ 18.00 | Máx. dias: 14
+      Tags: jardinagem, plantas, quintal
+================================================================================

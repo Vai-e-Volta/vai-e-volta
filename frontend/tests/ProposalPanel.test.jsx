@@ -35,12 +35,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function mockApi(propose = () => jsonResponse(201, { id: 90, status: 'pending' })) {
+function mockApi(propose = () => jsonResponse(201, { id: 90, status: 'pending' }), booked = []) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
     const method = options.method ?? 'GET';
     if (url === '/api/auth/me') return jsonResponse(200, { id: 1, username: 'ana_teste' });
     if (url === '/api/listings/7' && method === 'GET') return jsonResponse(200, LISTING);
-    if (url === '/api/listings/7/booked-periods') return jsonResponse(200, []);
+    if (url === '/api/listings/7/booked-periods') return jsonResponse(200, { items: booked });
     if (url === '/api/listings/7/rentals' && method === 'POST') return propose(options);
     throw new Error(`URL inesperada: ${method} ${url}`);
   });
@@ -54,13 +54,19 @@ async function openPanel() {
   return { user, panel };
 }
 
+async function pickDate(user, panel, label, brDate) {
+  await user.click(within(panel).getByLabelText(label));
+  const dialog = within(panel).getByRole('dialog', { name: `Calendário: ${label}` });
+  await user.click(within(dialog).getByRole('button', { name: brDate }));
+}
+
 async function fillPeriod(user, panel, start, end) {
-  await user.type(within(panel).getByLabelText('Início'), start);
-  await user.type(within(panel).getByLabelText('Fim'), end);
+  await pickDate(user, panel, 'Início', start);
+  await pickDate(user, panel, 'Fim', end);
 }
 
 describe('propor aluguel (F-30, F-32 a F-34)', () => {
-  it('abre a escolha de período com foco no início e mostra o resumo', async () => {
+  it('abre a escolha de período por calendários com foco no início e mostra o resumo', async () => {
     mockApi();
     const { user, panel } = await openPanel();
 
@@ -69,9 +75,10 @@ describe('propor aluguel (F-30, F-32 a F-34)', () => {
       within(panel).getByText('Escolha as datas para ver o total estimado.'),
     ).toBeInTheDocument();
 
-    await fillPeriod(user, panel, '01122026', '03122026');
+    await fillPeriod(user, panel, '01/12/2026', '03/12/2026');
 
-    expect(within(panel).getByLabelText('Início')).toHaveValue('01/12/2026');
+    expect(within(panel).getByLabelText('Início')).toHaveTextContent('01/12/2026');
+    expect(within(panel).getByLabelText('Fim')).toHaveTextContent('03/12/2026');
     expect(within(panel).getByText('3 dias · R$ 45,00')).toBeInTheDocument();
   });
 
@@ -89,11 +96,13 @@ describe('propor aluguel (F-30, F-32 a F-34)', () => {
     expect(screen.queryByRole('region', { name: 'Propor aluguel' })).not.toBeInTheDocument();
   });
 
-  it('não envia período que a tela já sabe que é inválido', async () => {
-    const fetchMock = mockApi();
+  it('bloqueia dias já reservados e além do prazo máximo no calendário e valida antes de enviar', async () => {
+    const fetchMock = mockApi(undefined, [{ start_date: '2026-12-15', end_date: '2026-12-17' }]);
     const { user, panel } = await openPanel();
 
-    await fillPeriod(user, panel, '01/12/2026', '10/12/2026');
+    // Escolhendo Fim (10/12) antes de Início (01/12), a validação ainda barra > 5 dias.
+    await pickDate(user, panel, 'Fim', '10/12/2026');
+    await pickDate(user, panel, 'Início', '01/12/2026');
     await user.click(within(panel).getByRole('button', { name: 'Enviar proposta' }));
 
     expect(within(panel).getByLabelText('Fim')).toHaveAttribute('aria-invalid', 'true');
@@ -101,6 +110,15 @@ describe('propor aluguel (F-30, F-32 a F-34)', () => {
       within(panel).getByText('Este item é alugado por no máximo 5 dias.'),
     ).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/listings/7/rentals')).toBe(false);
+
+    // No calendário de Fim, dias além de max_days (06/12+) ficam desabilitados; em Início, dias reservados também.
+    await user.click(within(panel).getByLabelText('Fim'));
+    const endDialog = within(panel).getByRole('dialog', { name: 'Calendário: Fim' });
+    expect(within(endDialog).getByRole('button', { name: '06/12/2026' })).toBeDisabled();
+
+    await user.click(within(panel).getByLabelText('Início'));
+    const startDialog = within(panel).getByRole('dialog', { name: 'Calendário: Início' });
+    expect(within(startDialog).getByRole('button', { name: '16/12/2026' })).toBeDisabled();
   });
 
   it.each([

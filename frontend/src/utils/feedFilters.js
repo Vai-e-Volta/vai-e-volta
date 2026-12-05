@@ -1,4 +1,4 @@
-import { parseBrDate } from './format';
+import { parseDateInput } from './format';
 import { parsePrice } from './listingValidation';
 
 // Filtros do feed (seção 11.2): ficam nos query params da URL para que recarregar ou
@@ -135,7 +135,7 @@ export function parsePeriod(fromText, untilText) {
   const until = untilText.trim();
   if (!from && !until) return { values: { needed_from: null, needed_until: null }, errors: {} };
   const errors = {};
-  const values = { needed_from: parseBrDate(from), needed_until: parseBrDate(until) };
+  const values = { needed_from: parseDateInput(from), needed_until: parseDateInput(until) };
   if (!from) errors.needed_from = 'Informe a data de início.';
   else if (!values.needed_from) errors.needed_from = 'Data inválida. Use dd/mm/aaaa.';
   if (!until) errors.needed_until = 'Informe a data de fim.';
